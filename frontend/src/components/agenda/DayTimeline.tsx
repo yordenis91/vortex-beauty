@@ -80,7 +80,10 @@ const DayTimeline: React.FC<Props> = ({ items, showProfessional, onOpen, onGap, 
                   <Plus className="h-4 w-4 shrink-0" />
                   <span className="min-w-0">
                     {item.cupo ? (
-                      <>Cupo libre · <span className="font-medium text-foreground">{time}</span></>
+                      <>
+                        {item.extra ? 'Cupo extra libre' : 'Cupo libre'} · <span className="font-medium text-foreground">{time}</span>
+                        {item.extra && <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">Extra</span>}
+                      </>
                     ) : (
                       <>Libre {time}–{toHHmm(item.end)} · <span className="font-medium text-foreground">{durationText(item.end - item.start)}</span></>
                     )}

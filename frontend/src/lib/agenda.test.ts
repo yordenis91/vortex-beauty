@@ -91,6 +91,26 @@ describe('huecos libres', () => {
     const w = freeWindows({ professional: quota, dayOfWeek: 4, businessHour: open, appointments: [apt({ startTime: '09:00', endTime: '11:30' })] })
     expect(w).toEqual([{ start: 780, end: 781, cupo: true }])
   })
+  it('un cupo extra de la fecha se suma a los de siempre y queda marcado', () => {
+    const w = freeWindows({ professional: quota, dayOfWeek: 4, businessHour: open, appointments: [apt({ startTime: '09:00', endTime: '11:30' }), apt({ startTime: '13:00', endTime: '14:00' })], extraTimes: ['16:00'] })
+    expect(w).toEqual([{ start: 960, end: 961, cupo: true, extra: true }])
+  })
+  it('un extra repetido con un cupo de siempre no se duplica ni se marca extra', () => {
+    const w = freeWindows({ professional: quota, dayOfWeek: 4, businessHour: open, appointments: [], extraTimes: ['13:00', '16:00'] })
+    expect(w).toEqual([{ start: 540, end: 541, cupo: true }, { start: 780, end: 781, cupo: true }, { start: 960, end: 961, cupo: true, extra: true }])
+  })
+  it('un día cerrado en el horario semanal solo ofrece los cupos extra', () => {
+    const closed = { ...open, isOpen: false }
+    expect(freeWindows({ professional: quota, dayOfWeek: 4, businessHour: closed, appointments: [] })).toEqual([])
+    expect(freeWindows({ professional: quota, dayOfWeek: 4, businessHour: closed, appointments: [], extraTimes: ['16:00'] })).toEqual([{ start: 960, end: 961, cupo: true, extra: true }])
+  })
+  it('quien reserva por hora ignora los cupos extra', () => {
+    expect(freeWindows({ professional: pro, dayOfWeek: 4, businessHour: { ...open, isOpen: false }, appointments: [], extraTimes: ['16:00'] })).toEqual([])
+  })
+  it('la línea de tiempo trae el hueco extra con su marca', () => {
+    const items = buildTimeline({ appointments: [apt({ startTime: '09:00', endTime: '11:30' })], gapsFor: quota, dayOfWeek: 4, businessHour: open, extraTimes: ['16:00'] })
+    expect(items.filter((i) => i.kind === 'gap').map((i) => (i.kind === 'gap' ? [i.start, i.extra ?? false] : null))).toEqual([[780, false], [960, true]])
+  })
 })
 
 describe('línea de tiempo', () => {

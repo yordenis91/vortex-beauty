@@ -259,6 +259,18 @@ describe('Agenda de citas', () => {
     expect(await screen.findAllByRole('img', { name: 'Anotada desde papel' })).toHaveLength(1)
   })
 
+  it('en «Horarios disponibles» marca con «Extra» el hueco que viene de un cupo extra', async () => {
+    mockAgenda([])
+    server.use(
+      http.get(`${API}/services`, () => HttpResponse.json([{ id: 's1', name: 'Corte de cabello', status: 'ACTIVE', price: 500, currency: 'CUP', durationMinutes: 30 }])),
+      http.get(`${API}/appointments/available-slots`, () => HttpResponse.json([{ startTime: '09:00', professionalIds: ['p1'] }, { startTime: '16:00', professionalIds: ['p1'], extra: true }])),
+    )
+    open()
+    const extra = await screen.findByRole('button', { name: /16:00/ })
+    expect(within(extra).getByText('Extra')).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: '09:00' })).queryByText('Extra')).not.toBeInTheDocument()
+  })
+
   it('«Viene del papel» solo aparece al crear y se envía como origen PAPEL', async () => {
     mockAgenda([])
     const posts: Array<Record<string, unknown>> = []

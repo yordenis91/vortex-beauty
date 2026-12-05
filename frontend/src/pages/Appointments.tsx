@@ -816,6 +816,7 @@ const Appointments: React.FC = () => {
                         className="rounded-xl border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800"
                       >
                         {slot.startTime}
+                        {slot.extra && <span className="ml-1.5 rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-800 dark:bg-blue-950 dark:text-blue-200">Extra</span>}
                       </Button>
                     ))}
                   </div>

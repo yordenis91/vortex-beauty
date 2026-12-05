@@ -458,6 +458,7 @@ const Booking: React.FC = () => {
                         className={slotClass}
                       >
                         {s.startTime}
+                        {s.extra && <span className="ml-1.5 rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">Extra</span>}
                       </button>
                     ))}
                   </div>

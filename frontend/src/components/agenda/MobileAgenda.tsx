@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { es } from 'date-fns/locale/es';
 import { CalendarCog, Copy, Lock, MoreVertical, Plus, Printer } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { useTimeOff } from '../../hooks/useQueries';
+import { useQuotaExtras, useTimeOff } from '../../hooks/useQueries';
 import type { Appointment, AppointmentStatus, Professional } from '../../types';
 import { blockOnDay, buildTimeline, localParts, marksByDate, parseYmd, toHHmm, toMin, ymd } from '../../lib/agenda';
 import { monthRange, printRange, printWeek } from '../../lib/printWeek';
@@ -106,6 +106,9 @@ const MobileAgenda: React.FC<Props> = ({ appointments, professionals, businessHo
   // Los huecos libres se muestran por profesional: el elegido, o el único que hay.
   const gapsFor = professionalId ? professionals.find((p) => p.id === professionalId) ?? null : professionals.length === 1 ? professionals[0] : null;
   const { data: timeOffs = [] } = useTimeOff(gapsFor?.id);
+  // Los cupos extra de esta fecha se suman a los de siempre (y abren el día aunque el horario semanal esté cerrado).
+  const { data: quotaExtras = [] } = useQuotaExtras(gapsFor?.bookingMode === 'QUOTA' ? gapsFor.id : '', selectedKey);
+  const extraTimes = useMemo(() => quotaExtras.map((x) => x.time), [quotaExtras]);
   const blocks = useMemo(
     () =>
       timeOffs
@@ -124,8 +127,9 @@ const MobileAgenda: React.FC<Props> = ({ appointments, professionals, businessHo
         closed: closedSet.has(selectedKey),
         timeOffs: blocks,
         nowMin: selectedKey === now.date ? toMin(now.time) : null,
+        extraTimes,
       }),
-    [dayAppointments, gapsFor, dayOfWeek, businessHour, closedSet, selectedKey, blocks, now]
+    [dayAppointments, gapsFor, dayOfWeek, businessHour, closedSet, selectedKey, blocks, now, extraTimes]
   );
 
   // Texto listo para pegar en WhatsApp con las horas que quedan libres ese día.
@@ -146,7 +150,8 @@ const MobileAgenda: React.FC<Props> = ({ appointments, professionals, businessHo
   };
 
   const count = dayAppointments.filter((a) => a.status === 'SCHEDULED' || a.status === 'PENDING' || a.status === 'COMPLETED').length;
-  const dayClosed = closedSet.has(selectedKey) || (!!businessHour && !businessHour.isOpen);
+  // Un día cerrado en el horario semanal deja de estarlo para quien tiene un cupo extra ese día.
+  const dayClosed = closedSet.has(selectedKey) || (!!businessHour && !businessHour.isOpen && extraTimes.length === 0);
 
   return (
     <div className={`relative -mx-1 flex flex-col gap-3 ${offline ? 'h-[calc(100dvh-9rem)]' : 'h-[calc(100dvh-5.5rem)]'}`}>
