@@ -179,6 +179,20 @@ describe('Agenda del móvil', () => {
     expect(within(dialog).getByText('Nueva cita')).toBeInTheDocument()
   })
 
+  it('una profesional por cupos ve su cupo extra libre del día, marcado «Extra», aunque los de siempre estén ocupados', async () => {
+    const yumi = { id: 'p1', name: 'Yumi', isActive: true, color: '#0f766e', bookingMode: 'QUOTA', schedules: [], quotaSlots: [{ dayOfWeek: dow, time: '09:00' }] }
+    mock([apt('a1', { startTime: '09:00', endTime: '11:00' })], [yumi])
+    server.use(http.get(`${API}/professionals/p1/quota-extras`, () => HttpResponse.json([{ id: 'x1', date: today, time: '23:55' }])))
+    const user = userEvent.setup()
+    open()
+    const extra = await screen.findByRole('button', { name: /Cupo extra libre/ })
+    expect(extra).toHaveTextContent('23:55') // tarde para que no haya pasado ya hoy
+    expect(extra).toHaveTextContent('Extra')
+    expect(screen.queryByRole('button', { name: /^Cupo libre/ })).toBeNull() // el de las 09:00 ya tiene cita
+    await user.click(extra)
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
   it('un día sin citas lo dice y no inventa huecos si no hay profesional elegido entre varios', async () => {
     mock([], [
       { id: 'p1', name: 'Yoel', isActive: true, color: '#ec4899', bookingMode: 'TIMED', schedules: [], quotaSlots: [] },

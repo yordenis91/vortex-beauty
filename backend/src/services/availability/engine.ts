@@ -49,6 +49,8 @@ export interface Slot {
   resourceId: string | null;
   /** Subconjunto de professionalIds que reserva por cupos en este hueco (ver blockFor). */
   quotaProfessionalIds: string[];
+  /** Hueco que solo existe por un cupo extra de esa fecha (ningún horario ni cupo habitual lo ofrece). */
+  extra: boolean;
 }
 
 /** Un cupo ocupa solo su hora exacta: el servicio no bloquea los cupos siguientes. */
@@ -272,6 +274,7 @@ export async function computeSlots(tx: Prisma.TransactionClient, q: SlotQuery): 
       professionalIds: free.map((p) => p.id),
       resourceId,
       quotaProfessionalIds: [],
+      extra: false,
     });
   }
 
@@ -280,6 +283,7 @@ export async function computeSlots(tx: Prisma.TransactionClient, q: SlotQuery): 
     // Cupos semanales (si el día está abierto) más los extras de esta fecha, sin repetir horas.
     const times = new Set<string>();
     if (weeklyOpen) for (const slot of p.quotaSlots) if (slot.dayOfWeek === dayOfWeek) times.add(slot.time);
+    const usual = new Set(times);
     for (const extra of quotaExtras) if (extra.professionalId === p.id) times.add(extra.time);
     for (const time of times) {
       const quota = { time };
@@ -294,6 +298,7 @@ export async function computeSlots(tx: Prisma.TransactionClient, q: SlotQuery): 
       if (existing) {
         existing.professionalIds.push(p.id);
         existing.quotaProfessionalIds.push(p.id);
+        if (usual.has(quota.time)) existing.extra = false;
       } else {
         slots.push({
           startTime: quota.time,
@@ -304,6 +309,7 @@ export async function computeSlots(tx: Prisma.TransactionClient, q: SlotQuery): 
           professionalIds: [p.id],
           resourceId: null,
           quotaProfessionalIds: [p.id],
+          extra: !usual.has(quota.time),
         });
       }
     }

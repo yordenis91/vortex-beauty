@@ -25,6 +25,7 @@ describeIfDb('cupos extra', () => {
   let app: import('express').Express;
 
   let tenantId: string;
+  let salonSlug: string;
   let otherTenantId: string;
   let clientId: string;
   let quotaPro: string;
@@ -48,6 +49,7 @@ describeIfDb('cupos extra', () => {
     db = await import('../lib/db');
     app = (await import('../app')).default;
     const slug = `extra-${Date.now().toString(36)}`;
+    salonSlug = slug;
     const hash = await bcrypt.hash('secret123', 4);
     await ctx.runAsAdmin(async () => {
       tenantId = (await prisma.tenant.create({ data: { name: 'Salón extra', slug, timezone: 'America/Bogota' } })).id;
@@ -102,6 +104,25 @@ describeIfDb('cupos extra', () => {
     expect(res.body).toMatchObject({ date: MON, time: '16:00' });
     expect(await times(MON)).toEqual(['09:00', '11:00', '16:00']);
     expect(await times(MON_NEXT)).toEqual(['09:00', '11:00']); // el lunes siguiente no cambia
+  });
+
+  it('marca como extra solo el hueco que existe por el cupo extra', async () => {
+    const flags = async () =>
+      (await inTenant(() => db.runInTransaction((tx) => engine.computeSlots(tx, { tenantId, dateStr: MON, serviceId: svc, professionalId: quotaPro }))))
+        .slots.map((s) => `${s.startTime}${s.extra ? '*' : ''}`);
+    expect(await flags()).toEqual(['09:00', '11:00', '16:00*']);
+
+    const admin = await request(app).get(`/api/appointments/available-slots?date=${MON}&serviceId=${svc}`).set('Authorization', `Bearer ${owner}`);
+    expect(admin.body.map((s: { startTime: string; extra: boolean }) => [s.startTime, s.extra])).toEqual([['09:00', false], ['11:00', false], ['16:00', true]]);
+
+    // La reserva pública solo ofrece fechas dentro de su ventana: se usa el próximo lunes, no el de 2030.
+    const d = new Date(Date.now() + 3 * 86400000);
+    while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1);
+    const soon = d.toISOString().slice(0, 10);
+    await add(owner, { date: soon, time: '16:00' });
+    const pub = await request(app).get(`/api/public/booking/${salonSlug}/availability?date=${soon}&serviceId=${svc}`);
+    expect(pub.status).toBe(200);
+    expect(pub.body.slots.map((s: { startTime: string; extra: boolean }) => [s.startTime, s.extra])).toEqual([['09:00', false], ['11:00', false], ['16:00', true]]);
   });
 
   it('se puede reservar una cita en el cupo extra, una sola vez', async () => {

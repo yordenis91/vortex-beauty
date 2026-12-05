@@ -238,7 +238,7 @@ router.get('/:slug/availability', requireBookingEnabled, async (req, res) => {
       })
     );
     res.json({
-      slots: result.slots.map((s) => ({ startTime: s.startTime, professionalIds: s.professionalIds })),
+      slots: result.slots.map((s) => ({ startTime: s.startTime, professionalIds: s.professionalIds, extra: s.extra })),
       reason: result.reason,
     });
   } catch (error: any) {
@@ -575,7 +575,7 @@ router.get('/:slug/manage/:token/availability', async (req, res) => {
         enforceWindow: true,
       })
     );
-    res.json({ slots: result.slots.map((s) => ({ startTime: s.startTime })), reason: result.reason });
+    res.json({ slots: result.slots.map((s) => ({ startTime: s.startTime, extra: s.extra })), reason: result.reason });
   } catch (error) {
     const handled = toBookingHttpErrorOrThrow(error);
     return res.status(handled.status).json({ error: handled.message });

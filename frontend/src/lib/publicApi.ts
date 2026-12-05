@@ -55,6 +55,8 @@ export interface PublicCatalog {
 export interface PublicSlot {
   startTime: string;
   professionalIds?: string[];
+  /** Hueco que existe solo por un cupo extra de esa fecha. */
+  extra?: boolean;
 }
 
 /** Enlace al bot del salón para recibir avisos; null si el salón no tiene bot. */

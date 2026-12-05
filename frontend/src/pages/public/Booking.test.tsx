@@ -455,6 +455,18 @@ describe('Reserva pública · fichas y pasos', () => {
     expect(screen.getByText('Noche')).toBeInTheDocument()
   })
 
+  it('marca con «Extra» el horario que existe por un cupo extra', async () => {
+    mockBooking()
+    server.use(http.get(`${BASE}/availability`, () => HttpResponse.json({ slots: [{ startTime: '09:00' }, { startTime: '16:00', extra: true }], reason: null })))
+    const user = userEvent.setup()
+    open()
+    await user.click(await screen.findByRole('button', { name: /Corte de cabello/ }))
+    await user.click(await firstEnabledDay())
+    const extra = await screen.findByRole('button', { name: /16:00/ })
+    expect(within(extra).getByText('Extra')).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: '09:00' })).queryByText('Extra')).toBeNull()
+  })
+
   it('con una sola franja horaria no muestra rótulos', async () => {
     mockBooking()
     server.use(http.get(`${BASE}/availability`, () => HttpResponse.json({ slots: [{ startTime: '09:00' }, { startTime: '10:00' }], reason: null })))

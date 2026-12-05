@@ -80,6 +80,8 @@ export interface Window {
   end: number;
   /** Cupo de un profesional que reserva por cupos: una hora exacta, no un rango. */
   cupo?: boolean;
+  /** Cupo que existe solo por un cupo extra de esa fecha. */
+  extra?: boolean;
 }
 
 export interface Busy {
@@ -106,20 +108,24 @@ export interface FreeWindowsInput {
   appointments: Appointment[];
   blocks?: Busy[];
   minGap?: number;
+  /** Horas «HH:mm» de los cupos extra de esa fecha (solo cuentan para quien reserva por cupos). */
+  extraTimes?: string[];
 }
 
-export function freeWindows({ professional, dayOfWeek, businessHour, appointments, blocks = [], minGap = 30 }: FreeWindowsInput): Window[] {
-  if (businessHour && !businessHour.isOpen) return [];
+export function freeWindows({ professional, dayOfWeek, businessHour, appointments, blocks = [], minGap = 30, extraTimes = [] }: FreeWindowsInput): Window[] {
+  const dayOpen = !businessHour || businessHour.isOpen;
   const mine = appointments.filter((a) => a.professionalId === professional.id && ACTIVE.has(a.status));
 
   if (professional.bookingMode === 'QUOTA') {
-    return (professional.quotaSlots ?? [])
-      .filter((q) => q.dayOfWeek === dayOfWeek)
-      .map((q) => toMin(q.time))
+    // Los cupos de siempre solo valen si el día está abierto; un cupo extra abre el día para quien lo tiene.
+    const usual = dayOpen ? (professional.quotaSlots ?? []).filter((q) => q.dayOfWeek === dayOfWeek).map((q) => toMin(q.time)) : [];
+    const extras = extraTimes.map(toMin).filter((m) => !usual.includes(m));
+    return [...new Set([...usual, ...extras])]
       .filter((start) => !mine.some((a) => toMin(a.startTime) === start) && !blocks.some((b) => start >= b.start && start < b.end))
       .sort((a, b) => a - b)
-      .map((start) => ({ start, end: start + 1, cupo: true }));
+      .map((start) => ({ start, end: start + 1, cupo: true, ...(extras.includes(start) ? { extra: true } : {}) }));
   }
+  if (!dayOpen) return [];
 
   const open = businessHour ? { start: toMin(businessHour.startTime), end: toMin(businessHour.endTime) } : { start: 0, end: 24 * 60 };
   const busy: Busy[] = [...mine.map((a) => ({ start: toMin(a.startTime), end: toMin(a.endTime) })), ...blocks].sort((a, b) => a.start - b.start);
@@ -142,7 +148,7 @@ export function freeWindows({ professional, dayOfWeek, businessHour, appointment
 
 export type TimelineItem =
   | { kind: 'appointment'; key: string; start: number; appointment: Appointment }
-  | { kind: 'gap'; key: string; start: number; end: number; cupo?: boolean; professionalId: string }
+  | { kind: 'gap'; key: string; start: number; end: number; cupo?: boolean; extra?: boolean; professionalId: string }
   | { kind: 'block'; key: string; start: number; end: number; reason?: string | null; timeOffId: string }
   | { kind: 'now'; key: string; start: number };
 
@@ -156,6 +162,8 @@ export interface TimelineInput {
   timeOffs?: Array<{ id: string; reason?: string | null; busy: Busy }>;
   /** Hora actual del salón en minutos, solo si el día mostrado es hoy. */
   nowMin?: number | null;
+  /** Cupos extra de esa fecha de quien aporta los huecos (ver FreeWindowsInput). */
+  extraTimes?: string[];
 }
 
 export function buildTimeline(input: TimelineInput): TimelineItem[] {
@@ -173,13 +181,14 @@ export function buildTimeline(input: TimelineInput): TimelineItem[] {
       businessHour: input.businessHour,
       appointments: input.appointments,
       blocks,
+      extraTimes: input.extraTimes,
     });
     for (const w of windows) {
       // Un hueco que ya pasó hoy no se ofrece.
       if (input.nowMin != null && w.end <= input.nowMin) continue;
       const start = input.nowMin != null && !w.cupo ? Math.max(w.start, roundUp(input.nowMin, 5)) : w.start;
       if (!w.cupo && w.end - start < 30) continue;
-      items.push({ kind: 'gap', key: `gap-${w.start}`, start, end: w.end, cupo: w.cupo, professionalId: input.gapsFor.id });
+      items.push({ kind: 'gap', key: `gap-${w.start}`, start, end: w.end, cupo: w.cupo, extra: w.extra, professionalId: input.gapsFor.id });
     }
   }
 

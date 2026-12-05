@@ -291,6 +291,8 @@ export interface UpdateAppointmentRequest {
 export interface AvailableSlot {
   startTime: string;
   professionalIds: string[];
+  /** Hueco que existe solo por un cupo extra de esa fecha. */
+  extra?: boolean;
 }
 
 // Booking settings

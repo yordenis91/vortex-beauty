@@ -63,6 +63,7 @@ const Form: React.FC<Omit<Props, 'preset'> & { preset: CreatePreset }> = ({ pres
   );
   const exact = clients.some((c) => c.name.toLowerCase() === q);
   const times = slots.map((s) => s.startTime);
+  const extraTimes = new Set(slots.filter((s) => s.extra).map((s) => s.startTime));
   const hasClient = !!client || (creating && query.trim().length > 0 && newPhone.trim().length > 0);
   const ready = hasClient && !!serviceId && !!time && times.includes(time);
 
@@ -194,6 +195,7 @@ const Form: React.FC<Omit<Props, 'preset'> & { preset: CreatePreset }> = ({ pres
               {times.map((t) => (
                 <button key={t} type="button" aria-pressed={time === t} onClick={() => setTime(t)} className={chip(time === t)}>
                   {t}
+                  {extraTimes.has(t) && <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${time === t ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200'}`}>Extra</span>}
                 </button>
               ))}
             </div>

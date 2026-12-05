@@ -210,7 +210,7 @@ router.get('/available-slots', async (req, res) => {
       })
     );
     res.json(
-      result.slots.map((s) => ({ startTime: s.startTime, professionalIds: s.professionalIds }))
+      result.slots.map((s) => ({ startTime: s.startTime, professionalIds: s.professionalIds, extra: s.extra }))
     );
   } catch (error) {
     const handled = toBookingHttpErrorOrThrow(error);
