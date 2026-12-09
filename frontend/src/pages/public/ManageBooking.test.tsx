@@ -24,6 +24,12 @@ describe('Gestionar mi reserva (enlace secreto)', () => {
     expect(screen.getByRole('button', { name: 'Cancelar reserva' })).toBeEnabled()
   })
 
+  it('muestra la referencia de la reserva (los 6 primeros caracteres de su id)', async () => {
+    server.use(http.get(BASE, () => HttpResponse.json(manageView({ id: 'a1b2c3d4-0000-4000-8000-000000000001' }))))
+    open()
+    expect(await screen.findByText('A1B2C3')).toBeInTheDocument()
+  })
+
   it('una reserva activa ofrece guardarla en el calendario; una cancelada, no', async () => {
     server.use(http.get(BASE, () => HttpResponse.json(manageView())))
     open()

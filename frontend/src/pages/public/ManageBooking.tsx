@@ -7,6 +7,7 @@ import LazyCalendar from './LazyCalendar';
 import { apiErrorMessage, publicApi, type ManageView, type PublicSlot } from '../../lib/publicApi';
 import PublicShell from './PublicShell';
 import TelegramOptIn from './TelegramOptIn';
+import { bookingRef } from '../../lib/bookingRef';
 import AddToCalendar from '../../components/AddToCalendar';
 import { money } from './format';
 import { ConnectionProblem, LoadingPage, Spinner, StaleNotice } from './shared';
@@ -127,6 +128,7 @@ const ManageBooking: React.FC = () => {
         >
           {STATUS_LABEL[a.status]}
         </span>
+        <p className="text-xs text-muted-foreground">Referencia <span className="font-mono font-semibold tracking-widest text-foreground">{bookingRef(a.id)}</span></p>
         <div className="text-lg font-semibold text-foreground">{a.serviceName}</div>
         <div className="text-muted-foreground">{day} · {a.startTime}–{a.endTime}</div>
         {a.professionalName && <div className="text-muted-foreground">Con {a.professionalName}</div>}
