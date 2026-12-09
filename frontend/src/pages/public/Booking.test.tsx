@@ -104,7 +104,7 @@ describe('Reserva pública', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar turno' }))
 
     expect(await screen.findByText('¡Listo! Ya tienes tu turno')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Gestionar mi turno/ })).toHaveAttribute('href', '/barberia-demo/mi-cita/tok123')
+    expect(screen.getByRole('link', { name: /Cambiar o cancelar mi turno/ })).toHaveAttribute('href', '/barberia-demo/mi-cita/tok123')
     expect(posted).toHaveLength(1)
     expect(posted[0]).toMatchObject({
       serviceId: 's-corte',

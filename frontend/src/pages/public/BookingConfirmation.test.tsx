@@ -49,9 +49,9 @@ describe('Confirmación de la reserva', () => {
     expect(screen.queryByText(/^Con /)).toBeNull()
   })
 
-  it('«Gestionar» es la acción principal, con la advertencia de guardar el enlace', () => {
+  it('«Cambiar o cancelar» es la acción principal, con la advertencia de guardar el enlace', () => {
     show()
-    expect(screen.getByRole('link', { name: /Gestionar mi cita/ })).toHaveAttribute('href', '/yumi-manicure/mi-cita/tok0123456789abcdef0123')
+    expect(screen.getByRole('link', { name: /Cambiar o cancelar mi cita/ })).toHaveAttribute('href', '/yumi-manicure/mi-cita/tok0123456789abcdef0123')
     expect(screen.getByRole('note')).toHaveTextContent(/Guarda este enlace.*única forma de cambiar o cancelar tu cita/)
   })
 
@@ -95,7 +95,7 @@ describe('Confirmación de la reserva', () => {
 
   it('sin enlace de gestión no muestra los botones de gestionar ni copiar', () => {
     show({ manageUrl: null })
-    expect(screen.queryByRole('link', { name: /Gestionar/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Cambiar o cancelar/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Copiar enlace/ })).toBeNull()
   })
 })
