@@ -97,7 +97,7 @@ const BookingConfirmation: React.FC<Props> = ({ booked, salonName, email, appoin
             to={booked.manageUrl}
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
           >
-            <CalendarCheck className="h-5 w-5" aria-hidden="true" /> Gestionar mi {appointmentWord}
+            <CalendarCheck className="h-5 w-5" aria-hidden="true" /> Cambiar o cancelar mi {appointmentWord}
           </Link>
           <button
             type="button"
