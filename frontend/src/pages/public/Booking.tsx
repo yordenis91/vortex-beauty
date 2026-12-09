@@ -1,11 +1,10 @@
 import PhoneInput from '../../components/PhoneInput';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { addDays, addMonths, endOfMonth, format, isBefore, startOfDay, startOfMonth } from 'date-fns';
 import { es } from 'date-fns/locale/es';
-import toast from 'react-hot-toast';
-import { CalendarCheck, Check, ChevronLeft, ChevronRight, Clock, Copy, User, Users } from 'lucide-react';
+import { CalendarCheck, Check, ChevronLeft, ChevronRight, Clock, User, Users } from 'lucide-react';
 import {
   apiErrorMessage,
   publicApi,
@@ -17,8 +16,7 @@ import {
 import BookingCalendar from './BookingCalendar';
 import CategorySection from './CategorySection';
 import { loadCalendar } from './calendarLoader';
-import TelegramOptIn from './TelegramOptIn';
-import AddToCalendar from '../../components/AddToCalendar';
+import BookingConfirmation from './BookingConfirmation';
 import PublicShell from './PublicShell';
 import { InstallCard } from './InstallApp';
 import { money } from './format';
@@ -276,16 +274,6 @@ const Booking: React.FC = () => {
   const stepCount = visibleSteps.length;
   const stepNumber = Math.max(1, visibleSteps.indexOf(step) + 1);
 
-  const copyManageLink = async () => {
-    if (!booked?.manageUrl) return;
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}${booked.manageUrl}`);
-      toast.success('Enlace copiado');
-    } catch {
-      toast.error('No se pudo copiar. Mantén pulsado «Cambiar o cancelar» para copiar el enlace.');
-    }
-  };
-
   const availableDates = calendar.data ? new Set(calendar.data) : undefined;
 
   // Horas agrupadas por parte del día; los rótulos solo aparecen si hay horarios en más de una.
@@ -527,40 +515,7 @@ const Booking: React.FC = () => {
         </form>
       )}
 
-      {step === 'done' && booked && (
-        <section className="bg-card rounded-2xl border border-border p-6 text-center space-y-4">
-          <div className="mx-auto h-14 w-14 rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 flex items-center justify-center">
-            <Check className="h-7 w-7" />
-          </div>
-          <h2 className="text-xl font-bold text-foreground">¡Listo! Ya tienes tu {word('appointment', 'cita')}</h2>
-          <div className="text-left bg-muted rounded-xl p-4 space-y-1 text-sm">
-            <div className="font-medium text-foreground">{booked.serviceName}</div>
-            <div className="text-muted-foreground">
-              {cap(format(new Date(`${booked.date.split('T')[0]}T00:00:00`), "EEEE d 'de' MMMM", { locale: es }))} · {booked.startTime}–{booked.endTime}
-            </div>
-            {booked.professionalName && <div className="text-muted-foreground">Con {booked.professionalName}</div>}
-            <div className="text-muted-foreground">{money(booked.priceAmount, booked.currency)}</div>
-          </div>
-          {customer.email && <p className="text-sm text-muted-foreground">Te enviamos la confirmación a {customer.email}.</p>}
-          <AddToCalendar event={{ title: `${booked.serviceName} en ${data.name}`, startsAt: booked.startsAt, endsAt: booked.endsAt, location: data.name, details: booked.professionalName ? `Con ${booked.professionalName}` : undefined, uid: booked.id }} />
-          <TelegramOptIn telegram={booked.telegram} />
-          {booked.manageUrl && (
-            <div className="flex flex-col items-center gap-3">
-              <Link to={booked.manageUrl} className="inline-flex items-center gap-2 py-1 text-blue-600 font-medium dark:text-blue-300">
-                <CalendarCheck className="h-4 w-4" /> Cambiar o cancelar mi {word('appointment', 'cita')}
-              </Link>
-              <button
-                type="button"
-                onClick={() => void copyManageLink()}
-                className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
-              >
-                <Copy className="h-4 w-4" /> Copiar enlace de mi {word('appointment', 'cita')}
-              </button>
-            </div>
-          )}
-          <p className="text-xs text-muted-foreground">Guarda este enlace: es la única forma de gestionar tu {word('appointment', 'cita')} sin cuenta.</p>
-        </section>
-      )}
+      {step === 'done' && booked && <BookingConfirmation booked={booked} salonName={data.name} email={customer.email} appointmentWord={word('appointment', 'cita')} />}
       {step === 'done' && booked && <InstallCard salonName={data.name} logoUrl={data.logoUrl} />}
     </PublicShell>
   );

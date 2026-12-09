@@ -39,12 +39,12 @@ export function datesBetween(from: string, to: string): string[] {
   return out
 }
 
-export const manageView = (over: { status?: ManageView['appointment']['status']; canCancel?: boolean; telegram?: ManageView['telegram'] } = {}): ManageView => ({
+export const manageView = (over: { id?: string; status?: ManageView['appointment']['status']; canCancel?: boolean; telegram?: ManageView['telegram'] } = {}): ManageView => ({
   salonName: 'Barbería Demo',
   logoUrl: null,
   brandColor: null,
   appointment: {
-    id: 'a1',
+    id: over.id ?? 'a1',
     status: over.status ?? 'SCHEDULED',
     serviceName: 'Corte de cabello',
     professionalName: 'Yoel',

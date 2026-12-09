@@ -104,7 +104,7 @@ describe('Reserva pública', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar turno' }))
 
     expect(await screen.findByText('¡Listo! Ya tienes tu turno')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Cambiar o cancelar mi turno/ })).toHaveAttribute('href', '/barberia-demo/mi-cita/tok123')
+    expect(screen.getByRole('link', { name: /Gestionar mi turno/ })).toHaveAttribute('href', '/barberia-demo/mi-cita/tok123')
     expect(posted).toHaveLength(1)
     expect(posted[0]).toMatchObject({
       serviceId: 's-corte',
@@ -227,6 +227,7 @@ describe('Reserva pública', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar turno' }))
     await user.click(await screen.findByRole('button', { name: /Copiar enlace de mi turno/ }))
     await waitFor(() => expect(copied).toEqual([`${window.location.origin}/barberia-demo/mi-cita/tok123`]))
+    expect(await screen.findByRole('button', { name: /¡Enlace copiado!/ })).toBeInTheDocument()
   })
 
   it('al confirmar ofrece activar los avisos por Telegram si el salón tiene bot', async () => {
